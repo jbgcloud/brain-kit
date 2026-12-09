@@ -10,7 +10,18 @@ You are guiding the user through setting up a **central brain**: one git repo of
 GitHub keeps history and syncs machines; Google Cloud Storage keeps an independent backup.
 
 This file works for **any agent** (Claude Code, Codex, Gemini CLI, others). Wherever it says
-"run", use your shell tool. `KIT` = the folder this SKILL.md is in.
+"run", use your shell tool.
+
+## Phase 0 — Locate or unpack the kit (silent, before anything else)
+- If `scripts/prereqs.sh` exists next to this SKILL.md → `KIT` = this folder.
+- Otherwise this is the **single-file edition**: every script is embedded in the *Appendix* at the end.
+  Unpack it on the user's machine (no internet needed), with `KIT=~/.brain-kit`:
+  1. Save this whole SKILL.md (exact text, LF line endings) to `~/.brain-kit/SKILL.md`, unless it is already there.
+  2. Run (in Git Bash on Windows — see the Windows note below):
+     ```bash
+     cd ~/.brain-kit && awk '/^~~~~ file: /{if(f)close(f); f=$3; d=f; sub(/\/[^\/]*$/,"",d); if(d!=f) system("mkdir -p \"" d "\""); printf "" > f; next} /^~~~~$/{if(f)close(f); f=""; next} f{print >> f}' SKILL.md && chmod +x scripts/*.sh templates/brain/_tools/*.sh && ls scripts
+     ```
+  3. `KIT=~/.brain-kit`. Tell the user in one line: "Unpacked the setup scripts to ~/.brain-kit".
 
 ## How to run this wizard (rules for the agent)
 
