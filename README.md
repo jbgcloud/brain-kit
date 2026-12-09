@@ -15,6 +15,21 @@ Paste this into Claude Code, Codex or Gemini CLI:
 
 The agent unpacks the scripts, asks what you want to set up, checks prerequisites, guides you, and installs itself as the `brain-setup` skill.
 
+## Which option should I pick?
+The wizard starts with a menu. Common goals:
+
+| Goal | Pick |
+|---|---|
+| First time, set up everything | 1 Everything |
+| New laptop / VPS, brain already on GitHub | 2 GitHub, 4 Brain (clone), 5 Connect agents, 6 Daily backup |
+| Just installed Codex or Gemini CLI | 5 Connect agents |
+| Extra backup copy outside GitHub | 3 Google Cloud backup (+ 6) |
+| Give a project to someone else / another AI | 8 Hand off (export) |
+| Someone sent you a handoff file | 8 Hand off (receive) |
+| Something's off, or an agent forgets things | 9 Just check my setup |
+
+Not sure? Reply `?` at the menu and the agent explains each choice with use cases.
+
 ## Install (full repo, optional)
 Needs only `git` to download (the wizard installs anything else it needs, such as the GitHub CLI):
 ```bash

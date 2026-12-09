@@ -75,6 +75,32 @@ one; otherwise print this numbered menu and let the user reply with numbers (e.g
 | 8 | Hand off / receive a project | export a handoff pack, or import one someone sent you | 9 |
 | 9 | Just check my setup | status report only | doctor.sh, then stop |
 
+Under the menu, add one line: *"Not sure? Reply `?` or `? 3` and I'll explain what a choice is for."*
+If the user is unsure, asks what a choice means, or their goal doesn't match a menu line, use the guide
+below: explain the matching choice in 2–3 lines (what it's for + one use case that fits them) and suggest a pick.
+Don't paste the whole guide unless they ask for all of it.
+
+### What each choice is for (use cases)
+| # | Pick it when… | Typical use cases | Skip it when… |
+|---|---|---|---|
+| 1 **Everything** | You're starting from zero, or want the full setup on a new main machine in one go | First-time setup on your main PC; "I just want it all working"; setting it up for a friend or teammate from scratch | You only need one piece, or parts are already done (doctor.sh shows ✔) |
+| 2 **GitHub** | The brain must sync between machines/agents and keep full history | First run of the kit; new laptop where `gh` isn't logged in; `git push` asks for a password or gives 403 | `gh auth status` is already fine and git name/email are set |
+| 3 **Google Cloud backup** | You want a second copy that survives losing GitHub access (deleted repo, locked account) | Long-lived or business-critical notes; you already use GCP; you want 90 days of old versions of every note | You're fine with GitHub as the only copy, or don't want to link a billing account (even though cost is ≈ $0) |
+| 4 **Brain** | You need the `~/brain` notes folder on this machine | **Create**: first machine ever. **Clone**: new laptop / VPS / reinstalled PC with a brain already on GitHub. **Upgrade**: an older brain is missing HANDOFF/PROBLEMS files or the new `_tools` scripts | `~/brain` exists and doctor.sh reports it up to date |
+| 5 **Connect AI agents** | An agent "forgets" between sessions or doesn't know the other agents' notes | Just installed Codex or Gemini CLI; switching between Claude Code and Codex on the same project; an agent ignores the brain | All agents you use already show ✔ in `wire-agents.sh --check` |
+| 6 **Daily automatic backup** | You don't want to rely on remembering to push | Machine you use every day; notes written by agents in long sessions; VPS that runs agents unattended | Short-lived test machine, or you push by hand at the end of every session |
+| 7 **Add my projects** | Existing projects should get their own memory folder (overview, HANDOFF, PROBLEMS) | First setup with many existing repos; importing old per-agent memories (e.g. `~/.claude/projects/*/memory/`); a new project started without the brain | Brand-new empty brain with no projects yet (agents create folders as you work) |
+| 8 **Hand off / receive a project** | A project moves to another person, AI or machine without sharing your whole brain | **Export**: giving a project to a colleague/freelancer; asking a different AI tool to continue; pausing a project and leaving a "how to resume" file. **Receive**: someone sent you a `*-handoff-*.md` pack | You're moving *all* your work to your own new machine: use 2 + 4 (clone) + 5 instead |
+| 9 **Just check my setup** | You want a status report and nothing changed | Health check after a while; "is my backup still running?"; debugging why an agent doesn't remember; before handing off | You already know what you want to set up |
+
+Common goals → which numbers to pick:
+- "New laptop / VPS, my brain is already on GitHub" → **2, 4 (clone), 5, 6**
+- "I installed a new agent (e.g. Gemini CLI)" → **5**
+- "Give project X to someone else" → **8 (export)**
+- "Someone sent me a handoff file" → **8 (receive)**
+- "Make my notes safer" → **3, 6**
+- "Something's off / an agent forgets things" → **9** first, then what it flags
+
 Follow-up questions, only if relevant to what they picked:
 - picked 1, 4: "Is this your **first** machine, or do you already have a brain on GitHub (new laptop / VPS)?" (→ create vs clone)
 - picked 1, 5: "Which agents do you use? Claude Code / Codex / Gemini CLI / other"
