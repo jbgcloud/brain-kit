@@ -334,6 +334,7 @@ Step 5 wire agents → Step 6 schedule. Secrets (`~/.credentials/` etc.) are mov
 | n8n VM freezes, SSH and the site stop responding | e2-micro has 1 GB RAM; n8n plus a backup job ran out of memory | install.sh adds 2 GB swap; backup.sh uses a lock so runs never overlap; if it hangs: `gcloud compute instances reset <vm> --zone=<zone>` |
 | `gcloud compute ssh` times out on port 22 | Direct SSH blocked or unreliable | n8n-gcp.sh always uses `--tunnel-through-iap` (firewall rule `n8n-allow-iap-ssh` allows Google's IAP range) |
 | n8n backup upload fails with 403 on the VM | VM created with read-only storage scope | `gcloud compute instances stop <vm>` → `set-service-account <vm> --scopes=default,storage-rw` → start (n8n-gcp.sh create sets it already) |
+| Restored n8n is missing recent workflows/executions | Only `database.sqlite` was copied; n8n's recent changes sit in `database.sqlite-wal` | backup.sh copies the WAL too and merges it (`PRAGMA wal_checkpoint`) before uploading |
 | Restored n8n opens but every credential fails | Only `database.sqlite` was backed up, not `config` (encryption key) | backup.sh saves both; when restoring put both back into `/home/node/.n8n/` |
 | `https://<domain>` shows a certificate error or doesn't load | Domain doesn't point to the VM yet, or ports 80/443 closed | `nslookup <domain>` must return the static IP; firewall rule `n8n-allow-web`; then `sudo docker compose restart caddy` on the VM |
 | Webhook URLs in n8n show `localhost:5678` | n8n doesn't know its public address | `WEBHOOK_URL` / `N8N_HOST` in the compose file (set from the domain by install.sh) |
@@ -1023,16 +1024,19 @@ metadata:
 #!/usr/bin/env bash
 # backup.sh <gs://bucket/path> — runs ON the n8n server (cron, daily). Copies n8n's database AND its config file
 # (which holds the encryption key: without it the saved credentials in a restored database cannot be decrypted)
-# to Cloud Storage. Log: ~/n8n/backup.log
+# to Cloud Storage, after merging the WAL file and checking integrity. Log: ~/n8n/backup.log
 set -u
 DEST="${1:?usage: backup.sh gs://<bucket>/n8n}"
 exec 9>/tmp/n8n-backup.lock; flock -n 9 || { echo "$(date '+%F %T') SKIP: previous backup still running"; exit 0; }
 cd "$(dirname "$0")"
 C=$(sudo docker compose ps -q n8n); [ -n "$C" ] || { echo "$(date '+%F %T') FAIL: n8n container not running"; exit 1; }
 TS=$(date +%Y%m%d_%H%M%S); TMP=$(mktemp -d)
-sudo docker cp "$C:/home/node/.n8n/database.sqlite" "$TMP/database.sqlite" \
-  && sudo docker cp "$C:/home/node/.n8n/config" "$TMP/config" \
-  && sudo chown -R "$(id -u)" "$TMP" \
+# n8n's SQLite runs in WAL mode: recent changes live in database.sqlite-wal, so copy it too and merge it into the copy
+for f in database.sqlite database.sqlite-wal database.sqlite-shm; do sudo docker cp "$C:/home/node/.n8n/$f" "$TMP/$f" 2>/dev/null; done
+sudo docker cp "$C:/home/node/.n8n/config" "$TMP/config" && sudo chown -R "$(id -u)" "$TMP" \
+  && sqlite3 "$TMP/database.sqlite" "PRAGMA wal_checkpoint(TRUNCATE);" >/dev/null \
+  && [ "$(sqlite3 "$TMP/database.sqlite" 'PRAGMA integrity_check;')" = ok ] \
+  && rm -f "$TMP/database.sqlite-wal" "$TMP/database.sqlite-shm" \
   && tar -czf "$TMP/n8n-backup-$TS.tgz" -C "$TMP" database.sqlite config \
   && gcloud storage cp "$TMP/n8n-backup-$TS.tgz" "$DEST/" --quiet \
   && echo "$(date '+%F %T') OK: $DEST/n8n-backup-$TS.tgz ($(du -h "$TMP/n8n-backup-$TS.tgz" | cut -f1))" \
@@ -1093,6 +1097,7 @@ if ! swapon --show | grep -q /swapfile; then
   grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
   echo "✔ 2 GB swap added"
 fi
+command -v sqlite3 >/dev/null || { sudo apt-get install -y -qq sqlite3 >/dev/null; echo "✔ sqlite3 installed (used by backup.sh)"; }
 command -v docker >/dev/null || { curl -fsSL https://get.docker.com | sudo sh >/dev/null; echo "✔ Docker installed"; }
 [ -f .env ] || printf 'N8N_HOST=%s\nTZ=%s\n' "$DOMAIN" "$TZV" > .env
 chmod +x backup.sh

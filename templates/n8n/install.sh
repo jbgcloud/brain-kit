@@ -10,6 +10,7 @@ if ! swapon --show | grep -q /swapfile; then
   grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
   echo "✔ 2 GB swap added"
 fi
+command -v sqlite3 >/dev/null || { sudo apt-get install -y -qq sqlite3 >/dev/null; echo "✔ sqlite3 installed (used by backup.sh)"; }
 command -v docker >/dev/null || { curl -fsSL https://get.docker.com | sudo sh >/dev/null; echo "✔ Docker installed"; }
 [ -f .env ] || printf 'N8N_HOST=%s\nTZ=%s\n' "$DOMAIN" "$TZV" > .env
 chmod +x backup.sh
