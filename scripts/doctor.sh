@@ -16,4 +16,6 @@ if [ -d "$BRAIN/.git" ]; then
   miss=$(for d in "$BRAIN"/projects/*/; do [ -f "$d/HANDOFF.md" ] || echo x; done | wc -l | tr -d ' '); [ "$miss" = 0 ] && ok "all projects have HANDOFF.md" || no "$miss project(s) without HANDOFF.md"
 else no "no brain at $BRAIN"; fi
 echo "== agents"; bash "$KIT/scripts/wire-agents.sh" --check
+echo "== n8n"
+if [ -f "$HOME/.credentials/n8n.env" ]; then bash "$KIT/scripts/n8n-connect.sh" --check | grep -v '^=='; else echo "– not set up (optional; ~/.credentials/n8n.env missing)"; fi
 echo "== backup"; [ -f "$HOME/brain-backup.log" ] && echo "last: $(tail -1 "$HOME/brain-backup.log")" || no "no backup log yet"

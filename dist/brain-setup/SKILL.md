@@ -1,6 +1,6 @@
 ---
 name: brain-setup
-description: Interactive, step-by-step wizard that first asks what the user wants to set up, checks the prerequisites for those choices, then guides the setup of GitHub + Google Cloud + a central "brain" (shared memory folder) that every AI coding agent (Claude Code, Codex, Gemini CLI) reads at session start, so any terminal, machine or agent remembers every project, its past problems and fixes, and can hand a project off to another person's AI. Use when the user says "set up the brain", "brain setup", "set up github/gcp/memory", "wire codex/gemini to the brain", "hand off project X", or runs this kit for the first time on a new machine.
+description: Interactive, step-by-step wizard that first asks what the user wants to set up, checks the prerequisites for those choices, then guides the setup of GitHub + Google Cloud + a central "brain" (shared memory folder) that every AI coding agent (Claude Code, Codex, Gemini CLI) reads at session start, so any terminal, machine or agent remembers every project, its past problems and fixes, and can hand a project off to another person's AI. Optionally sets up n8n (n8n Cloud, self-hosted on Google Cloud with HTTPS, or local) and connects the agents to it via n8n-mcp. Use when the user says "set up the brain", "brain setup", "set up github/gcp/memory", "wire codex/gemini to the brain", "hand off project X", "set up n8n" / "connect my agents to n8n", or runs this kit for the first time on a new machine.
 ---
 
 # Brain Setup — interactive wizard
@@ -65,7 +65,7 @@ one; otherwise print this numbered menu and let the user reply with numbers (e.g
 
 | # | Module | What it sets up | Guided steps |
 |---|---|---|---|
-| 1 | **Everything** | full setup on this machine | 2 → 10 |
+| 1 | **Everything** | full setup on this machine (n8n is offered as an extra) | 2 → 9, 11 |
 | 2 | GitHub | login, git identity (needed to sync the brain) | 2 |
 | 3 | Google Cloud backup | private versioned bucket, second backup copy | 3 |
 | 4 | Brain | create a new brain, clone yours to this machine, or upgrade an existing one | 4 |
@@ -73,7 +73,8 @@ one; otherwise print this numbered menu and let the user reply with numbers (e.g
 | 6 | Daily automatic backup | scheduled push to GitHub (+ GCS) | 6 |
 | 7 | Add my projects | register project folders, fill overview + HANDOFF | 7 |
 | 8 | Hand off / receive a project | export a handoff pack, or import one someone sent you | 9 |
-| 9 | Just check my setup | status report only | doctor.sh, then stop |
+| 9 | n8n automation | n8n workflow server (cloud, self-hosted or local) that your agents can build and run workflows on | 10 |
+| 10 | Just check my setup | status report only | doctor.sh, then stop |
 
 Under the menu, add one line: *"Not sure? Reply `?` or `? 3` and I'll explain what a choice is for."*
 If the user is unsure, asks what a choice means, or their goal doesn't match a menu line, use the guide
@@ -91,7 +92,8 @@ Don't paste the whole guide unless they ask for all of it.
 | 6 **Daily automatic backup** | You don't want to rely on remembering to push | Machine you use every day; notes written by agents in long sessions; VPS that runs agents unattended | Short-lived test machine, or you push by hand at the end of every session |
 | 7 **Add my projects** | Existing projects should get their own memory folder (overview, HANDOFF, PROBLEMS) | First setup with many existing repos; importing old per-agent memories (e.g. `~/.claude/projects/*/memory/`); a new project started without the brain | Brand-new empty brain with no projects yet (agents create folders as you work) |
 | 8 **Hand off / receive a project** | A project moves to another person, AI or machine without sharing your whole brain | **Export**: giving a project to a colleague/freelancer; asking a different AI tool to continue; pausing a project and leaving a "how to resume" file. **Receive**: someone sent you a `*-handoff-*.md` pack | You're moving *all* your work to your own new machine: use 2 + 4 (clone) + 5 instead |
-| 9 **Just check my setup** | You want a status report and nothing changed | Health check after a while; "is my backup still running?"; debugging why an agent doesn't remember; before handing off | You already know what you want to set up |
+| 9 **n8n automation** | You want automations that run without you (schedules, webhooks, app-to-app), built and fixed by your agents | Auto-sync a site when you push to GitHub; daily reports or reminders; webhook → AI → email/Slack; agents create, validate and debug workflows for you through n8n-mcp | You don't use automations, or an existing n8n is already connected (doctor.sh shows ✔ under n8n) |
+| 10 **Just check my setup** | You want a status report and nothing changed | Health check after a while; "is my backup still running?"; debugging why an agent doesn't remember; before handing off | You already know what you want to set up |
 
 Common goals → which numbers to pick:
 - "New laptop / VPS, my brain is already on GitHub" → **2, 4 (clone), 5, 6**
@@ -99,21 +101,25 @@ Common goals → which numbers to pick:
 - "Give project X to someone else" → **8 (export)**
 - "Someone sent me a handoff file" → **8 (receive)**
 - "Make my notes safer" → **3, 6**
-- "Something's off / an agent forgets things" → **9** first, then what it flags
+- "I want automations my agents can build" → **9** (n8n)
+- "Something's off / an agent forgets things" → **10** first, then what it flags
 
 Follow-up questions, only if relevant to what they picked:
 - picked 1, 4: "Is this your **first** machine, or do you already have a brain on GitHub (new laptop / VPS)?" (→ create vs clone)
 - picked 1, 5: "Which agents do you use? Claude Code / Codex / Gemini CLI / other"
 - picked 1, 3, 6: "Do you want the Google Cloud backup as well as GitHub?"
+- picked 1: "Do you also want n8n automation?" (→ add 9)
+- picked 9: "Where should n8n run?" (show the three hosting options from Step 10 with one line each; recommend **self-hosted** for always-on use with webhooks, **cloud** if they don't want to run a server, **local** to try it out)
 
 **Add dependencies automatically, and say so in one line**: Brain needs GitHub (sync). Connect
 agents, Daily backup and Add projects need a Brain (if `~/brain` is missing, add module 4). Handoff:
 *exporting* needs a Brain; *receiving* needs nothing (without a brain the pack is saved in the project root).
-Daily backup with GCS needs module 3. Drop modules doctor.sh already shows as done, unless the user wants to redo them.
+Daily backup with GCS needs module 3. **n8n self-hosted needs Google Cloud** (gcloud login + billing, the parts of module 3 up to the bucket); n8n cloud and local need neither. Drop modules doctor.sh already shows as done, unless the user wants to redo them.
 Then confirm the plan, e.g. *"Plan: ✔ GitHub (already done) → Brain (clone) → Connect Codex + Gemini → Daily backup. Go?"*
 
 ## Phase B — Check prerequisites
-Run the check for the chosen modules only (ids: `all github gcp brain agents backup projects handoff`):
+Run the check for the chosen modules only (ids: `all github gcp brain agents backup projects handoff`, plus for n8n one of
+`n8n` (cloud) / `n8n-selfhost` / `n8n-local`):
 ```bash
 bash KIT/scripts/prereqs.sh <module ids>        # e.g. prereqs.sh brain agents backup
 ```
@@ -129,7 +135,7 @@ It prints ✔/✘ per tool with the install command for this OS, plus which acco
 ## Phase C — Guided setup
 Run **only the steps of the chosen modules**, in the numbered order below, one at a time.
 Each step: check → skip if done → explain → ask → do → verify. Always finish with Step 8 (prove it
-works) if a brain or agent changed, and Step 10 (summary). Show progress after each step, e.g.
+works) if a brain or agent changed, and Step 11 (summary). Show progress after each step, e.g.
 `Plan: [x] GitHub  [>] Brain  [ ] Connect agents  [ ] Backup`.
 
 ## Step 2 — GitHub
@@ -248,10 +254,54 @@ user and remove anything private before they send it.**
 `projects/<name>/`), then merge its content into HANDOFF.md / PROBLEMS.md / notes and `sync.sh push`.
 Without a brain → save it in the project root as `HANDOFF-PACK.md` and read it before starting work.
 
-## Step 10 — Summary
+## Step 10 — n8n automation (optional)
+n8n runs workflows (schedules, webhooks, app integrations). This step gives the user a running n8n and lets every
+wired agent build, validate and run workflows on it through the **n8n-mcp** server, plus 7 **n8n skills** that teach
+agents n8n's node configuration, expressions and Code nodes.
+Check: `bash KIT/scripts/n8n-connect.sh --check` (exits with a hint if `~/.credentials/n8n.env` is missing).
+
+**10a. Choose where n8n runs** (ask; skip if they already have an n8n URL):
+| Option | Good for | Cost | Webhooks from the internet |
+|---|---|---|---|
+| **Cloud** (n8n.io) | No server to look after | Paid plan after the trial | Yes |
+| **Self-hosted on Google Cloud** | Always on, full control, own domain with HTTPS | ≈ $0 on the free-tier e2-micro (check the billing page after a week) | Yes |
+| **Local** (this computer, Docker) | Trying n8n out, private tinkering | Free | No (only while the computer is on, and not reachable from outside) |
+
+- **Cloud:** user signs up at n8n.io and opens their instance (`https://<name>.app.n8n.cloud`). Continue at 10b.
+- **Self-hosted (needs Google Cloud, Step 3's login + billing):**
+  1. Create the VM (ask first; it is a billable resource even if the free tier usually covers it):
+     `bash KIT/scripts/n8n-gcp.sh create n8n-server us-central1-a`, which prints the static IP. Free-tier zones: us-central1, us-west1, us-east1.
+  2. Domain: the user points a domain to that IP. Free option: log in at duckdns.org, create a subdomain, set its IP.
+     Check with `nslookup <domain>` until it returns the IP. The DuckDNS token is a secret: keep it out of the brain.
+  3. Optional backup bucket (recommended): `bash KIT/scripts/gcs-bucket.sh gs://<user>-n8n-backup`.
+  4. Install: `bash KIT/scripts/n8n-gcp.sh install n8n-server us-central1-a <domain> <timezone, e.g. Europe/Berlin> gs://<user>-n8n-backup/n8n`.
+     It adds 2 GB swap, installs Docker, starts n8n + Caddy (automatic HTTPS) and a nightly backup (database **and**
+     the config file holding n8n's encryption key; without it, restored credentials can't be decrypted).
+  5. The user opens `https://<domain>` and creates the owner account (first visit only).
+  Later: `bash KIT/scripts/n8n-gcp.sh status n8n-server us-central1-a` shows containers, memory and the last backups.
+- **Local:** Docker must be running, then:
+  `docker run -d --name n8n --restart unless-stopped -p 5678:5678 -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n`
+  and open http://localhost:5678 to create the owner account. (`npx n8n` also works without Docker but stops with the terminal.)
+
+**10b. API key (the user does this; never paste the key into chat):** in n8n → *Settings → n8n API → Create an API key*.
+The user creates `~/.credentials/n8n.env` themselves, with these two lines, and restricts it (`chmod 600`):
+```
+N8N_API_URL=https://<your-n8n>        # local: http://localhost:5678
+N8N_API_KEY=<the key>
+```
+**10c. Connect the agents:** explain, ask, then `bash KIT/scripts/n8n-connect.sh`. It checks the API, writes the launcher
+`~/.n8n-mcp/run.sh` (reads the key from the file at start-up, so the key is in no agent config), registers the `n8n-mcp`
+MCP server in Claude Code / Codex / Gemini CLI (configs backed up to `.bak`) and installs the n8n skills. Re-run `--check`.
+The user restarts their agent, then tests it: *"List my n8n workflows"*. The first start downloads n8n-mcp (about a minute).
+
+**10d. Remember it:** if there is a brain, write `global/reference_n8n.md`: hosting choice, URL, VM name/zone, backup bucket,
+how to reach the server, and *where* the key lives (`~/.credentials/n8n.env`), never the key itself. Treat webhook URLs with
+random suffixes as secrets too (anyone with the URL can trigger the workflow).
+
+## Step 11 — Summary
 If the wizard is not yet installed as a skill (first run from a link or a loose file), install it now so next time
 the user only says "brain setup" (Gemini CLI: `/brain-setup`): `bash KIT/scripts/install-skill.sh`.
-Show the final checklist, where everything lives, and the 3 commands to remember:
+Show the final checklist, where everything lives, and the commands to remember (plus `n8n-connect.sh --check` if n8n was set up):
 `sync.sh pull|push`, `handoff.sh <project>`, `doctor.sh`. Offer to save a note about this setup
 to `global/reference_brain_setup.md`.
 
@@ -281,6 +331,14 @@ Step 5 wire agents → Step 6 schedule. Secrets (`~/.credentials/` etc.) are mov
 | Script "not found" or HOME is `/home/...` when run from Gemini/Codex on Windows | `bash` in PowerShell is WSL's `C:\Windows\System32\bash.exe` | Call `C:\Program Files\Git\bin\bash.exe -lc '...'` explicitly |
 | Gemini CLI asks before every shell command | Normal: its shell tool needs approval | Approve, or allow `bash.exe` in Gemini's `tools.allowed` settings |
 | `wire-agents.sh`: "broken/duplicate BRAIN markers" | A BEGIN/END marker line was deleted or copied by hand | Open the file, remove the half block, re-run; the previous version is in `<file>.bak` |
+| n8n VM freezes, SSH and the site stop responding | e2-micro has 1 GB RAM; n8n plus a backup job ran out of memory | install.sh adds 2 GB swap; backup.sh uses a lock so runs never overlap; if it hangs: `gcloud compute instances reset <vm> --zone=<zone>` |
+| `gcloud compute ssh` times out on port 22 | Direct SSH blocked or unreliable | n8n-gcp.sh always uses `--tunnel-through-iap` (firewall rule `n8n-allow-iap-ssh` allows Google's IAP range) |
+| n8n backup upload fails with 403 on the VM | VM created with read-only storage scope | `gcloud compute instances stop <vm>` → `set-service-account <vm> --scopes=default,storage-rw` → start (n8n-gcp.sh create sets it already) |
+| Restored n8n opens but every credential fails | Only `database.sqlite` was backed up, not `config` (encryption key) | backup.sh saves both; when restoring put both back into `/home/node/.n8n/` |
+| `https://<domain>` shows a certificate error or doesn't load | Domain doesn't point to the VM yet, or ports 80/443 closed | `nslookup <domain>` must return the static IP; firewall rule `n8n-allow-web`; then `sudo docker compose restart caddy` on the VM |
+| Webhook URLs in n8n show `localhost:5678` | n8n doesn't know its public address | `WEBHOOK_URL` / `N8N_HOST` in the compose file (set from the domain by install.sh) |
+| Agent has no n8n tools after connecting | Agent not restarted, or npx first download still running | New terminal; `n8n-connect.sh --check`; run `bash ~/.n8n-mcp/run.sh` by hand to see errors |
+| n8n API answers 401 | Wrong or deleted API key | Create a new key in n8n Settings → n8n API and update `~/.credentials/n8n.env` |
 | Notes duplicated across agents | Each agent made its own file | Rules say: search the folder first and update the existing note |
 
 ---
@@ -352,6 +410,8 @@ if [ -d "$BRAIN/.git" ]; then
   miss=$(for d in "$BRAIN"/projects/*/; do [ -f "$d/HANDOFF.md" ] || echo x; done | wc -l | tr -d ' '); [ "$miss" = 0 ] && ok "all projects have HANDOFF.md" || no "$miss project(s) without HANDOFF.md"
 else no "no brain at $BRAIN"; fi
 echo "== agents"; bash "$KIT/scripts/wire-agents.sh" --check
+echo "== n8n"
+if [ -f "$HOME/.credentials/n8n.env" ]; then bash "$KIT/scripts/n8n-connect.sh" --check | grep -v '^=='; else echo "– not set up (optional; ~/.credentials/n8n.env missing)"; fi
 echo "== backup"; [ -f "$HOME/brain-backup.log" ] && echo "last: $(tail -1 "$HOME/brain-backup.log")" || no "no backup log yet"
 ~~~~
 
@@ -426,9 +486,160 @@ T
 fi
 ~~~~
 
+~~~~ file: scripts/n8n-connect.sh
+#!/usr/bin/env bash
+# n8n-connect.sh [--check] — let your AI agents build and run n8n workflows.
+#  1. checks the n8n API with the URL + key from ~/.credentials/n8n.env (the key is never copied anywhere else)
+#  2. registers the n8n-mcp server (github.com/czlonkowski/n8n-mcp) in Claude Code, Codex and Gemini CLI,
+#     through a small launcher (~/.n8n-mcp/run.sh) that reads the key from that file at start-up
+#  3. installs the n8n skills (github.com/czlonkowski/n8n-skills) into each agent's skills folder
+# Only agents that are installed are touched; config files are backed up (.bak) first. --check changes nothing.
+set -u
+CHECK=0; [ "${1:-}" = --check ] && CHECK=1
+ENVF="$HOME/.credentials/n8n.env"; RUN="$HOME/.n8n-mcp/run.sh"
+win=0; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) win=1;; esac
+wpath(){ if [ $win = 1 ]; then cygpath -m "$1"; else echo "$1"; fi; }
+ok(){ echo "✔ $*"; }; no(){ echo "✘ $*"; }; did(){ echo "→ $*"; }
+if [ $win = 1 ]; then BASHX="C:/Program Files/Git/bin/bash.exe"; else BASHX="$(command -v bash)"; fi
+RUNW=$(wpath "$RUN")
+
+echo "== n8n API"
+if [ ! -f "$ENVF" ]; then
+  no "$ENVF missing. Create it (chmod 600) with:  N8N_API_URL=https://<your-n8n>  and  N8N_API_KEY=<key from n8n Settings → n8n API>"
+  exit 1
+fi
+N8N_API_URL=$(grep -E '^N8N_API_URL=' "$ENVF" | cut -d= -f2- | tr -d '"\r'); N8N_API_URL=${N8N_API_URL%/}
+N8N_API_KEY=$(grep -E '^N8N_API_KEY=' "$ENVF" | cut -d= -f2- | tr -d '"\r')
+[ -n "$N8N_API_URL" ] || { no "N8N_API_URL missing in $ENVF (add: N8N_API_URL=https://<your-n8n>)"; exit 1; }
+[ -n "$N8N_API_KEY" ] || { no "N8N_API_KEY missing in $ENVF"; exit 1; }
+code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' -H "X-N8N-API-KEY: $N8N_API_KEY" "$N8N_API_URL/api/v1/workflows?limit=1")
+case "$code" in 200) ok "API reachable: $N8N_API_URL";; 401) no "API key rejected (HTTP 401): create a new key in n8n";;
+  000) no "n8n not reachable at $N8N_API_URL (server down, wrong URL, or DNS not pointing to it yet)";; *) no "API answered HTTP $code";; esac
+
+echo "== launcher"
+if [ -f "$RUN" ]; then ok "$RUN"
+elif [ $CHECK = 1 ]; then no "$RUN missing"
+else
+  mkdir -p "$(dirname "$RUN")"
+  cat > "$RUN" <<'L'
+#!/usr/bin/env bash
+# Starts the n8n-mcp server for AI agents. Reads N8N_API_URL / N8N_API_KEY from ~/.credentials/n8n.env.
+set -a; . "$HOME/.credentials/n8n.env"; set +a
+export MCP_MODE=stdio LOG_LEVEL=error DISABLE_CONSOLE_OUTPUT=true
+exec npx -y n8n-mcp
+L
+  chmod +x "$RUN"; did "wrote $RUN"
+fi
+
+echo "== agents (MCP server \"n8n-mcp\")"
+# Claude Code
+if command -v claude >/dev/null 2>&1; then
+  if claude mcp get n8n-mcp >/dev/null 2>&1; then ok "Claude Code: n8n-mcp registered"
+  elif [ $CHECK = 1 ]; then no "Claude Code: n8n-mcp not registered"
+  else claude mcp add n8n-mcp -s user -- "$BASHX" "$RUNW" >/dev/null && did "Claude Code: registered n8n-mcp (user scope)"; fi
+else echo "– Claude Code not installed"; fi
+# Codex
+CX="$HOME/.codex/config.toml"
+if [ -d "$HOME/.codex" ]; then
+  if grep -q '^\[mcp_servers\.n8n-mcp\]' "$CX" 2>/dev/null; then ok "Codex: n8n-mcp in $CX"
+  elif [ $CHECK = 1 ]; then no "Codex: n8n-mcp not in $CX"
+  else
+    [ -f "$CX" ] && cp "$CX" "$CX.bak"
+    printf '\n[mcp_servers.n8n-mcp]\ncommand = "%s"\nargs = ["%s"]\nstartup_timeout_sec = 60\n' "$BASHX" "$RUNW" >> "$CX"
+    did "Codex: added n8n-mcp to $CX"
+  fi
+else echo "– Codex not installed"; fi
+# Gemini CLI
+GS="$HOME/.gemini/settings.json"
+if [ -d "$HOME/.gemini" ]; then
+  if grep -q '"n8n-mcp"' "$GS" 2>/dev/null; then ok "Gemini CLI: n8n-mcp in $GS"
+  elif [ $CHECK = 1 ]; then no "Gemini CLI: n8n-mcp not in $GS"
+  else
+    PY=""; for c in python python3 py; do command -v $c >/dev/null 2>&1 && $c -c 1 >/dev/null 2>&1 && PY=$c && break; done
+    if [ -z "$PY" ]; then no "Gemini CLI: python missing; add n8n-mcp to $GS by hand (command \"$BASHX\", args [\"$RUNW\"])"
+    else
+      [ -f "$GS" ] && cp "$GS" "$GS.bak"
+      $PY - "$(wpath "$GS")" "$BASHX" "$RUNW" <<'P' && did "Gemini CLI: added n8n-mcp to $GS"
+import json, os, sys
+p, cmd, run = sys.argv[1:4]
+d = json.load(open(p, encoding="utf-8")) if os.path.exists(p) and os.path.getsize(p) else {}
+d.setdefault("mcpServers", {})["n8n-mcp"] = {"command": cmd, "args": [run], "timeout": 60000}
+json.dump(d, open(p, "w", encoding="utf-8"), indent=2)
+P
+    fi
+  fi
+else echo "– Gemini CLI not installed"; fi
+
+echo "== n8n skills"
+SK="n8n-code-javascript n8n-code-python n8n-expression-syntax n8n-mcp-tools-expert n8n-node-configuration n8n-validation-expert n8n-workflow-patterns"
+TMP=""
+for d in "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.gemini/skills"; do
+  [ -d "$(dirname "$d")" ] || continue
+  have=0; for s in $SK; do [ -d "$d/$s" ] && have=$((have+1)); done
+  if [ $have = 7 ]; then ok "$d: 7/7 n8n skills"; continue; fi
+  if [ $CHECK = 1 ]; then no "$d: $have/7 n8n skills"; continue; fi
+  if [ -z "$TMP" ]; then
+    TMP=$(mktemp -d)
+    git clone -q --depth 1 https://github.com/czlonkowski/n8n-skills "$TMP/n8n-skills" || { no "could not download n8n-skills"; break; }
+  fi
+  mkdir -p "$d"
+  for s in "$TMP"/n8n-skills/skills/*/; do n=$(basename "$s"); [ -d "$d/$n" ] || cp -r "$s" "$d/$n"; done
+  did "$d: installed n8n skills"
+done
+[ -n "$TMP" ] && rm -rf "$TMP"
+[ $CHECK = 0 ] && echo "Restart your agents (new terminal) so they load the n8n-mcp server. The first start downloads it with npx (can take a minute)."
+exit 0
+~~~~
+
+~~~~ file: scripts/n8n-gcp.sh
+#!/usr/bin/env bash
+# n8n-gcp.sh — self-host n8n on a Google Cloud free-tier e2-micro VM, with HTTPS (Caddy) and backups.
+#   n8n-gcp.sh create  <vm> [zone]                                 VM + static IP + firewall; prints the IP
+#   n8n-gcp.sh install <vm> <zone> <domain> [timezone] [gs://bucket/n8n]   copy templates/n8n, start n8n
+#   n8n-gcp.sh status  <vm> [zone]                                 containers + last backup lines
+# Uses the active gcloud project. Free tier: e2-micro in us-central1 / us-west1 / us-east1 with a 30 GB standard disk.
+# SSH goes through IAP (--tunnel-through-iap): plain SSH on port 22 often times out.
+set -eu
+KIT="$(cd "$(dirname "$0")/.." && pwd)"
+cmd="${1:-}"; VM="${2:-}"; ZONE="${3:-us-central1-a}"
+[ -n "$cmd" ] && [ -n "$VM" ] || { sed -n '2,7p' "$0"; exit 1; }
+REGION="${ZONE%-*}"; TAG=n8n-web
+ssh_vm(){ gcloud compute ssh "$VM" --zone="$ZONE" --tunnel-through-iap --command="$1"; }
+case "$cmd" in
+create)
+  gcloud services enable compute.googleapis.com iap.googleapis.com
+  gcloud compute addresses describe "$VM-ip" --region="$REGION" >/dev/null 2>&1 \
+    || gcloud compute addresses create "$VM-ip" --region="$REGION"
+  IP=$(gcloud compute addresses describe "$VM-ip" --region="$REGION" --format='value(address)')
+  if gcloud compute instances describe "$VM" --zone="$ZONE" >/dev/null 2>&1; then echo "✔ VM $VM already exists"
+  else
+    gcloud compute instances create "$VM" --zone="$ZONE" --machine-type=e2-micro \
+      --image-family=debian-12 --image-project=debian-cloud --boot-disk-size=30GB --boot-disk-type=pd-standard \
+      --address="$IP" --tags="$TAG" --scopes=default,storage-rw
+  fi
+  gcloud compute firewall-rules describe n8n-allow-web >/dev/null 2>&1 \
+    || gcloud compute firewall-rules create n8n-allow-web --allow=tcp:80,tcp:443 --target-tags="$TAG" --source-ranges=0.0.0.0/0
+  gcloud compute firewall-rules describe n8n-allow-iap-ssh >/dev/null 2>&1 \
+    || gcloud compute firewall-rules create n8n-allow-iap-ssh --allow=tcp:22 --target-tags="$TAG" --source-ranges=35.235.240.0/20
+  echo "✔ VM $VM ready. Static IP: $IP"
+  echo "Next: point your domain (e.g. a free https://duckdns.org subdomain) to $IP, then run:"
+  echo "  bash $0 install $VM $ZONE <domain> [timezone] [gs://<bucket>/n8n]";;
+install)
+  DOMAIN="${4:?domain required}"; TZV="${5:-UTC}"; BUCKET="${6:-}"
+  SRC="$KIT/templates/n8n"; command -v cygpath >/dev/null && SRC=$(cygpath -m "$SRC")   # gcloud is a Windows program there
+  ssh_vm "mkdir -p ~/n8n"
+  gcloud compute scp --zone="$ZONE" --tunnel-through-iap "$SRC/docker-compose.yml" "$SRC/Caddyfile" "$SRC/backup.sh" "$SRC/install.sh" "$VM:~/n8n/"
+  ssh_vm "sed -i 's/\r\$//' ~/n8n/*.sh ~/n8n/Caddyfile ~/n8n/docker-compose.yml && bash ~/n8n/install.sh '$DOMAIN' '$TZV' '$BUCKET'"
+  echo "Open https://$DOMAIN in your browser and create the owner account (first visit only).";;
+status)
+  ssh_vm "cd ~/n8n && sudo docker compose ps; free -h | head -2; tail -3 backup.log 2>/dev/null || echo 'no backup log yet'";;
+*) sed -n '2,7p' "$0"; exit 1;;
+esac
+~~~~
+
 ~~~~ file: scripts/prereqs.sh
 #!/usr/bin/env bash
-# prereqs.sh <module...>   modules: all github gcp brain agents backup projects handoff status
+# prereqs.sh <module...>   modules: all github gcp brain agents backup projects handoff n8n n8n-selfhost n8n-local status
 # Read-only. Prints ✔/✘ for each prerequisite the chosen modules need, with the install command for this OS.
 # Exit code = number of missing REQUIRED items.
 mods=" ${*:-all} "; has(){ case "$mods" in *" all "*|*" $1 "*) return 0;; esac; return 1; }
@@ -437,6 +648,8 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) os=win;; Darwin) os=mac;; *) os=linu
 # (handoff is not here: a receiver may have no brain; exporting needs one, which doctor.sh shows)
 has projects || has backup || has agents && mods="$mods brain "
 has brain && mods="$mods github "
+has n8n-selfhost && mods="$mods gcp n8n "   # self-hosted n8n runs on a Google Cloud VM
+has n8n-local && mods="$mods n8n "
 inst(){ case $os in win) echo "$1";; mac) echo "$2";; *) echo "$3";; esac; }
 miss=0
 req(){ # name cmd install-hint why
@@ -449,6 +662,11 @@ req git git "$(inst 'winget install Git.Git' 'brew install git' 'sudo apt instal
 [ $os = win ] && { [ -x "/c/Program Files/Git/bin/bash.exe" ] && echo "✔ Git Bash (C:\\Program Files\\Git\\bin\\bash.exe)" || { echo "✘ Git Bash — needed for: running the .sh scripts"; echo "    install: winget install Git.Git"; miss=$((miss+1)); }; }
 has github && req "GitHub CLI" gh "$(inst 'winget install GitHub.cli' 'brew install gh' 'sudo apt install -y gh')" "GitHub login + creating the private brain repo"
 has gcp && req "Google Cloud CLI" gcloud "$(inst 'winget install Google.CloudSDK' 'brew install --cask google-cloud-sdk' 'https://cloud.google.com/sdk/docs/install')" "the Cloud Storage backup"
+if has n8n; then
+  req "Node.js (npx)" npx "$(inst 'winget install OpenJS.NodeJS.LTS' 'brew install node' 'sudo apt install -y nodejs npm')" "running the n8n-mcp server that lets agents use n8n"
+  req curl curl "$(inst 'included with Git for Windows' 'included with macOS' 'sudo apt install -y curl')" "checking the n8n API"
+fi
+has n8n-local && req Docker docker "$(inst 'winget install Docker.DockerDesktop' 'brew install --cask docker' 'https://docs.docker.com/engine/install/')" "running n8n on this computer"
 if has agents; then
   pyok=0; for c in python python3 py; do command -v $c >/dev/null 2>&1 && $c -c 1 >/dev/null 2>&1 && pyok=1 && break; done
   [ $pyok = 1 ] && echo "✔ python (edits Claude settings.json)" || { echo "– python missing: Claude's settings.json must then be edited by hand"; echo "    install: $(inst 'winget install Python.Python.3.12' 'brew install python' 'sudo apt install -y python3')"; }
@@ -461,6 +679,8 @@ fi
 echo "== accounts (logins happen during the guided steps)"
 if has github; then command -v gh >/dev/null && gh auth status >/dev/null 2>&1 && echo "✔ GitHub: logged in" || echo "• GitHub: login needed (a free account at github.com)"; fi
 if has gcp; then command -v gcloud >/dev/null && [ -n "$(gcloud config get-value account 2>/dev/null)" ] && echo "✔ Google Cloud: logged in" || echo "• Google Cloud: login needed (Google account + a billing account linked; a notes backup costs about \$0)"; fi
+if has n8n-selfhost; then echo "• Self-hosted n8n: a domain name pointing to the VM (a free subdomain at duckdns.org works)"; fi
+if has n8n && ! has n8n-selfhost && ! has n8n-local; then echo "• n8n: an n8n Cloud account (n8n.io), or pick self-hosted/local"; fi
 echo "== result: $miss required item(s) missing"
 [ $miss -gt 0 ] && echo "Newly installed tools appear only in a NEW terminal: restart the terminal/agent, then re-run this check."
 exit $miss
@@ -791,6 +1011,98 @@ metadata:
 - **Machines:** (e.g. Windows laptop "main", Ubuntu VPS "vps1")
 - **Preferred stacks:** 
 - **How to work with me:** (e.g. be proactive, ask before spending money, private repos by default)
+~~~~
+
+~~~~ file: templates/n8n/Caddyfile
+{$N8N_HOST} {
+	reverse_proxy n8n:5678
+}
+~~~~
+
+~~~~ file: templates/n8n/backup.sh
+#!/usr/bin/env bash
+# backup.sh <gs://bucket/path> — runs ON the n8n server (cron, daily). Copies n8n's database AND its config file
+# (which holds the encryption key: without it the saved credentials in a restored database cannot be decrypted)
+# to Cloud Storage. Log: ~/n8n/backup.log
+set -u
+DEST="${1:?usage: backup.sh gs://<bucket>/n8n}"
+exec 9>/tmp/n8n-backup.lock; flock -n 9 || { echo "$(date '+%F %T') SKIP: previous backup still running"; exit 0; }
+cd "$(dirname "$0")"
+C=$(sudo docker compose ps -q n8n); [ -n "$C" ] || { echo "$(date '+%F %T') FAIL: n8n container not running"; exit 1; }
+TS=$(date +%Y%m%d_%H%M%S); TMP=$(mktemp -d)
+sudo docker cp "$C:/home/node/.n8n/database.sqlite" "$TMP/database.sqlite" \
+  && sudo docker cp "$C:/home/node/.n8n/config" "$TMP/config" \
+  && sudo chown -R "$(id -u)" "$TMP" \
+  && tar -czf "$TMP/n8n-backup-$TS.tgz" -C "$TMP" database.sqlite config \
+  && gcloud storage cp "$TMP/n8n-backup-$TS.tgz" "$DEST/" --quiet \
+  && echo "$(date '+%F %T') OK: $DEST/n8n-backup-$TS.tgz ($(du -h "$TMP/n8n-backup-$TS.tgz" | cut -f1))" \
+  || echo "$(date '+%F %T') FAIL: backup did not upload (check: gcloud auth list; VM needs the storage-rw scope)"
+rm -rf "$TMP"
+~~~~
+
+~~~~ file: templates/n8n/docker-compose.yml
+# n8n + Caddy (automatic HTTPS). Values come from .env next to this file (see install.sh).
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${N8N_HOST}
+      - N8N_PROTOCOL=https
+      - N8N_PORT=5678
+      - WEBHOOK_URL=https://${N8N_HOST}/
+      - N8N_PROXY_HOPS=1
+      - GENERIC_TIMEZONE=${TZ}
+      - TZ=${TZ}
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+    volumes:
+      - n8n_data:/home/node/.n8n
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - N8N_HOST=${N8N_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - n8n
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:
+~~~~
+
+~~~~ file: templates/n8n/install.sh
+#!/usr/bin/env bash
+# install.sh <domain> [timezone] [gs://bucket/n8n] — runs ON a fresh Debian/Ubuntu server (copied there by n8n-gcp.sh).
+# Adds 2 GB swap (a 1 GB VM runs out of memory otherwise), installs Docker, starts n8n + Caddy (HTTPS),
+# and with a bucket schedules a daily backup at 03:00. Safe to re-run: keeps existing data and .env.
+set -eu
+DOMAIN="${1:?usage: install.sh <domain> [timezone] [gs://bucket/n8n]}"; TZV="${2:-UTC}"; BUCKET="${3:-}"
+cd "$(dirname "$0")"
+if ! swapon --show | grep -q /swapfile; then
+  sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null && sudo swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+  echo "✔ 2 GB swap added"
+fi
+command -v docker >/dev/null || { curl -fsSL https://get.docker.com | sudo sh >/dev/null; echo "✔ Docker installed"; }
+[ -f .env ] || printf 'N8N_HOST=%s\nTZ=%s\n' "$DOMAIN" "$TZV" > .env
+chmod +x backup.sh
+sudo docker compose up -d
+echo "✔ n8n starting at https://$DOMAIN (the HTTPS certificate is issued on the first visit; the domain must already point to this server)"
+if [ -n "$BUCKET" ]; then
+  line="0 3 * * * $PWD/backup.sh $BUCKET >> $PWD/backup.log 2>&1"
+  ( crontab -l 2>/dev/null | grep -v "$PWD/backup.sh"; echo "$line" ) | crontab -
+  echo "✔ daily backup 03:00 → $BUCKET (log: $PWD/backup.log)"
+fi
 ~~~~
 
 ~~~~ file: templates/project/HANDOFF.md

@@ -26,7 +26,8 @@ The wizard starts with a menu. Common goals:
 | Extra backup copy outside GitHub | 3 Google Cloud backup (+ 6) |
 | Give a project to someone else / another AI | 8 Hand off (export) |
 | Someone sent you a handoff file | 8 Hand off (receive) |
-| Something's off, or an agent forgets things | 9 Just check my setup |
+| Automations your agents can build and run (cloud, self-hosted on Google Cloud, or local) | 9 n8n automation |
+| Something's off, or an agent forgets things | 10 Just check my setup |
 
 Not sure? Reply `?` at the menu and the agent explains each choice with use cases.
 
@@ -51,7 +52,8 @@ SKILL.md                 the wizard (agent instructions); AGENTS.md / GEMINI.md 
 templates/BRAIN_RULES.md rules inserted into each agent's global instructions
 templates/brain/         skeleton of ~/brain, incl. _tools/ (sync, backup, new-project, handoff, import, secret-scan)
 templates/project/       per-project files: MEMORY, overview, HANDOFF, PROBLEMS
-scripts/                 prereqs, doctor, init-brain, wire-agents, gcs-bucket, schedule-backup, install-skill
+templates/n8n/           n8n + Caddy (HTTPS) compose file, server install + backup scripts
+scripts/                 prereqs, doctor, init-brain, wire-agents, gcs-bucket, schedule-backup, install-skill, n8n-gcp, n8n-connect
 ```
 
 ## Everyday commands
