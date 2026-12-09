@@ -22,6 +22,11 @@ This file works for **any agent** (Claude Code, Codex, Gemini CLI, others). Wher
      cd ~/.brain-kit && awk '/^~~~~ file: /{if(f)close(f); f=$3; d=f; sub(/\/[^\/]*$/,"",d); if(d!=f) system("mkdir -p \"" d "\""); printf "" > f; next} /^~~~~$/{if(f)close(f); f=""; next} f{print >> f}' SKILL.md && chmod +x scripts/*.sh templates/brain/_tools/*.sh && ls scripts
      ```
   3. `KIT=~/.brain-kit`. Tell the user in one line: "Unpacked the setup scripts to ~/.brain-kit".
+  - If that command fails (no awk, or you can't save SKILL.md): create each file yourself with your
+    file-write tool. For every Appendix block, write the lines between `~~~~ file: <path>` and the next `~~~~`
+    exactly as they are to `~/.brain-kit/<path>` (LF line endings), then run the `chmod` part.
+  - Only the scripts are unpacked here. The brain's own tools (`~/brain/_tools/*.sh`) are copied later by
+    `init-brain.sh` (Step 4) and then travel with the user's private brain repo to their other machines.
 
 ## How to run this wizard (rules for the agent)
 
