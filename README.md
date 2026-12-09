@@ -8,8 +8,16 @@ An interactive, step-by-step wizard that any AI coding agent (Claude Code, Codex
   Each project gets `overview.md`, `HANDOFF.md` (state + next steps), and `PROBLEMS.md` (errors hit + exact fixes).
 - **Handoff packs**: one command bundles a project's memory into a file that another person's AI can pick up cold.
 
+## Install
+Needs only `git` to download (the wizard installs anything else it needs, such as the GitHub CLI):
+```bash
+git clone https://github.com/jbgcloud/brain-kit ~/brain-kit
+```
+No git yet? Use **Code → Download ZIP** on the repo page and unzip it to `~/brain-kit`.
+Windows: install Git for Windows first (`winget install Git.Git`); the scripts run in Git Bash.
+
 ## Use it
-Open a terminal in this folder, start your agent, and say:
+Open a terminal in the `brain-kit` folder, start your agent, and say:
 
 > Read SKILL.md and walk me through setting up the brain.
 
@@ -33,4 +41,12 @@ scripts/                 prereqs, doctor, init-brain, wire-agents, gcs-bucket, s
 | `bash ~/brain/_tools/import-handoff.sh <file>` | receive someone's handoff pack |
 | `bash scripts/doctor.sh` | check what's set up |
 
-Requirements: git + Git Bash on Windows; python (only for editing Claude's settings.json). Secrets never go in the brain.
+Requirements: git (+ Git Bash on Windows); python only for editing Claude's settings.json.
+
+## Privacy
+Your brain is **your own private repo**. Nothing is sent to this repo or its author. Secrets never go in the brain:
+every brain commit and every handoff pack is secret-scanned, and handoff packs list emails/IPs for you to review.
+To get kit updates later: `git -C ~/brain-kit pull`, then re-run `scripts/install-skill.sh` and `scripts/wire-agents.sh`.
+
+## License
+MIT. See [LICENSE](LICENSE).
