@@ -1,0 +1,14 @@
+# Viewer settings (machine-specific)
+.obsidian/
+.trash/
+# Never commit secrets
+*.env
+.env*
+*.key
+*.pem
+*.p12
+.credentials/
+service-account*.json
+# OS junk
+Thumbs.db
+.DS_Store
