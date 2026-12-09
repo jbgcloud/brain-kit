@@ -3,7 +3,9 @@
 # .git/info/private-patterns (one regex per line; it lives only on your machine, never in the repo).
 # Lines containing a string from .git/info/private-allow are skipped.
 root=$(git rev-parse --show-toplevel)
-git diff --cached --name-only --diff-filter=ACM | grep -v 'secret-scan.sh$' | while read -r f; do git show ":$f"; done > "$root/.git/staged.tmp"
+# Keep the single-file edition (dist/brain-setup/SKILL.md, served by the share link) in sync with the source
+( cd "$root" && bash scripts/build-single-skill.sh >/dev/null && git add dist/brain-setup/SKILL.md ) || { echo "pre-commit: bundle build failed" >&2; exit 1; }
+git diff --cached --name-only --diff-filter=ACM | grep -v 'secret-scan.sh$' | while read -r f; do git show ":$f"; done | grep -v "^PATTERN='" > "$root/.git/staged.tmp"   # skip the scanner's own pattern line (also embedded in the bundle)
 bash "$root/templates/brain/_tools/secret-scan.sh" "$root/.git/staged.tmp" || { rm -f "$root/.git/staged.tmp"; echo "pre-commit: secret found, commit blocked" >&2; exit 1; }
 P="$root/.git/info/private-patterns"; A="$root/.git/info/private-allow"   # allow-list: exact public strings (e.g. this repo's URL)
 [ -s "$A" ] && { grep -vFf "$A" "$root/.git/staged.tmp" > "$root/.git/staged2.tmp"; mv "$root/.git/staged2.tmp" "$root/.git/staged.tmp"; }

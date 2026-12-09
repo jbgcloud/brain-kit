@@ -5,7 +5,7 @@ set -eu
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$KIT/dist/brain-setup/SKILL.md}"; mkdir -p "$(dirname "$OUT")"
 cd "$KIT"
-FILES=$(git ls-files | grep -vE '^(SKILL\.md|README\.md|\.githooks/|dist/|scripts/build-single-skill\.sh)')
+FILES=$(git ls-files | grep -vE '^(SKILL\.md|README\.md|\.githooks/|dist/|scripts/build-single-skill\.sh|\.gitignore)')
 for f in $FILES; do grep -q '^~~~~' "$f" && { echo "ERROR: $f contains a ~~~~ line (breaks the bundle)" >&2; exit 1; }; done
 {
   cat SKILL.md

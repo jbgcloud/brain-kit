@@ -8,7 +8,14 @@ An interactive, step-by-step wizard that any AI coding agent (Claude Code, Codex
   Each project gets `overview.md`, `HANDOFF.md` (state + next steps), and `PROBLEMS.md` (errors hit + exact fixes).
 - **Handoff packs**: one command bundles a project's memory into a file that another person's AI can pick up cold.
 
-## Install
+## Quick start (nothing to install first)
+Paste this into Claude Code, Codex or Gemini CLI:
+
+> Download https://raw.githubusercontent.com/jbgcloud/brain-kit/main/dist/brain-setup/SKILL.md with curl (exact bytes, not a web-summary tool) to ~/.brain-kit/SKILL.md, then read that file and follow it step by step.
+
+The agent unpacks the scripts, asks what you want to set up, checks prerequisites, guides you, and installs itself as the `brain-setup` skill.
+
+## Install (full repo, optional)
 Needs only `git` to download (the wizard installs anything else it needs, such as the GitHub CLI):
 ```bash
 git clone https://github.com/jbgcloud/brain-kit ~/brain-kit

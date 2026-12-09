@@ -16,7 +16,11 @@ This file works for **any agent** (Claude Code, Codex, Gemini CLI, others). Wher
 - If `scripts/prereqs.sh` exists next to this SKILL.md → `KIT` = this folder.
 - Otherwise this is the **single-file edition**: every script is embedded in the *Appendix* at the end.
   Unpack it on the user's machine (no internet needed), with `KIT=~/.brain-kit`:
-  1. Save this whole SKILL.md (exact text, LF line endings) to `~/.brain-kit/SKILL.md`, unless it is already there.
+  1. Get an **exact** copy of this file at `~/.brain-kit/SKILL.md` (skip if it is already there):
+     - Given a **link**: download the raw bytes, never through a web-reading/summarising tool (it would alter the
+       embedded scripts): `curl -fsSL --create-dirs -o "$HOME/.brain-kit/SKILL.md" <raw-url>`
+       (Windows PowerShell: `curl.exe`, not `curl`). Then **read that downloaded file** and continue from it.
+     - Given the file itself: copy it there (exact text, LF line endings).
   2. Run (in Git Bash on Windows — see the Windows note below):
      ```bash
      cd ~/.brain-kit && awk '/^~~~~ file: /{if(f)close(f); f=$3; d=f; sub(/\/[^\/]*$/,"",d); if(d!=f) system("mkdir -p \"" d "\""); printf "" > f; next} /^~~~~$/{if(f)close(f); f=""; next} f{print >> f}' SKILL.md && chmod +x scripts/*.sh templates/brain/_tools/*.sh && ls scripts
@@ -219,6 +223,8 @@ user and remove anything private before they send it.**
 Without a brain → save it in the project root as `HANDOFF-PACK.md` and read it before starting work.
 
 ## Step 10 — Summary
+If the wizard is not yet installed as a skill (first run from a link or a loose file), install it now so next time
+the user only says "brain setup" (Gemini CLI: `/brain-setup`): `bash KIT/scripts/install-skill.sh`.
 Show the final checklist, where everything lives, and the 3 commands to remember:
 `sync.sh pull|push`, `handoff.sh <project>`, `doctor.sh`. Offer to save a note about this setup
 to `global/reference_brain_setup.md`.
